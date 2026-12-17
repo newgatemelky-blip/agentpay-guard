@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
 <title>AgentPay Guard — Pre-flight privacy check for AI agent payments</title>
-<meta name="description" content="Validate an AnomaPay Pay Address locally, simulate who sees what, and generate a payment instruction card your AI agent must obey. Simulation only — no wallet, no real payments.">
+<meta name="description" content="Validate an AnomaPay Pay Address locally, simulate who sees what, create a confidential payment request, and get the AnomaPay SDK shielded-transfer code path plus an instruction card your AI agent must obey. No funds move on this page.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -175,6 +175,22 @@ footer a{color:var(--mut)}
 .flow .node{border:1px solid var(--line2);background:var(--chip);border-radius:9px;padding:6px 11px;font-weight:600;color:var(--ink)}
 .flow .node.priv{border-color:rgba(46,230,168,.55);color:var(--mint)}
 .flow .arr{color:var(--dim)}
+
+/* SDK integration */
+.pill{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:600;letter-spacing:.06em;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.pill.live{background:rgba(46,230,168,.14);color:var(--mint)}
+.pill.path{background:rgba(87,182,255,.14);color:var(--blue)}
+.pill.blocked{background:rgba(255,178,36,.16);color:var(--amber)}
+.sdk-status{margin-top:16px}
+.sdk-status td:first-child{width:38%}
+.wallet-box{display:flex;gap:14px;align-items:flex-start;border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:14px 16px;margin-top:16px}
+.wallet-box .ic{flex:0 0 auto;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--chip);color:var(--dim)}
+.wallet-box.ok{border-color:rgba(46,230,168,.5)} .wallet-box.ok .ic{background:rgba(46,230,168,.16);color:var(--mint)}
+.wallet-box.warn{border-color:rgba(255,178,36,.5)} .wallet-box.warn .ic{background:rgba(255,178,36,.14);color:var(--amber)}
+.wallet-box b{display:block;font-size:15.5px}
+.wallet-box span{color:var(--mut);font-size:14px;word-break:break-all}
+pre.code-out{max-height:520px}
+.stale-note{color:var(--amber);font-weight:600;font-size:13.5px;min-height:20px}
 </style>
 </head>
 <body>
@@ -184,10 +200,11 @@ footer a{color:var(--mut)}
   <header class="hero">
     <div class="badge-row">
       <span class="badge"><span class="dot"></span>BNB Chain Privacy Hackathon · AnomaPay track</span>
-      <span class="badge sim">Simulation — no wallet, no real payments</span>
+      <span class="badge">AnomaPay SDK integration path included</span>
+      <span class="badge sim">No funds move on this page</span>
     </div>
     <h1>Your AI agent is about to pay.<br>Run the <span class="hl">privacy pre-flight</span> first.</h1>
-    <p class="lede">AgentPay Guard checks a payment <strong>before</strong> your agent signs anything: it validates the recipient's AnomaPay Pay Address locally in your browser, shows exactly <strong>who sees what</strong>, walks the shield-vs-transparent decision, and generates an <strong>instruction card</strong> your agent must obey.</p>
+    <p class="lede">AgentPay Guard checks a payment <strong>before</strong> your agent signs anything: it validates the recipient's AnomaPay Pay Address locally in your browser, shows exactly <strong>who sees what</strong>, creates a <strong>confidential payment request</strong>, and hands your agent an <strong>instruction card</strong> plus the <strong>AnomaPay SDK shielded-transfer code path</strong> to execute it.</p>
     <div class="hero-cta">
       <button class="btn primary" id="demoBtn" type="button">▶ Run the 30-second demo</button>
       <a class="btn" href="#validate" style="text-decoration:none;display:inline-flex;align-items:center">Start the check</a>
@@ -196,7 +213,7 @@ footer a{color:var(--mut)}
       <div class="stat"><b>180</b><span>characters in a Pay Address</span></div>
       <div class="stat"><b>135 B</b><span>decoded payload, CRC32-checked</span></div>
       <div class="stat"><b>3</b><span>views: public · recipient · auditor</span></div>
-      <div class="stat"><b>0</b><span>wallet connections, keys, or funds</span></div>
+      <div class="stat"><b>0</b><span>funds moved or keys held here</span></div>
     </div>
   </header>
 
@@ -378,6 +395,65 @@ footer a{color:var(--mut)}
     </div>
   </section>
 
+  <!-- ================= STEP 5: SDK ================= -->
+  <section id="sdk">
+    <div class="step-head">
+      <div class="step-num">5</div>
+      <div>
+        <h2>Execute with the AnomaPay SDK</h2>
+        <p>The privacy feature is a <strong>confidential payment request</strong> settled by a <strong>shielded transfer</strong> via the official <span class="mono">@anomaorg/anoma-app-sdk</span>. Create the request here, connect a wallet to verify the chain, then run the SDK module below in your agent's runtime. Nothing is signed or sent from this page.</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <label class="f">5a · Confidential payment request</label>
+      <p class="hint" style="margin:0 0 14px">Built locally from steps 1–4: validated recipient, amount cap, purpose, expiry, readiness score. It is never posted on-chain — share it only with the paying agent, because whoever holds the file can read its terms. The SHA-256 digest lets the agent prove it executed exactly these terms.</p>
+      <div class="row">
+        <button class="btn primary" id="makeRequest" type="button">Create confidential payment request</button>
+        <button class="btn" id="copyRequest" type="button" disabled>Copy JSON</button>
+        <button class="btn" id="downloadRequest" type="button" disabled>Download .json</button>
+        <span class="copy-note" id="requestNote"></span>
+      </div>
+      <p class="stale-note" id="requestStale" style="margin:10px 0 0"></p>
+      <pre class="card-out code-out" id="requestOut" style="margin-top:8px">No request yet. Validate a Pay Address in step 1, set the amount in step 2, then create the request.</pre>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <label class="f">5b · Wallet &amp; chain check (read-only)</label>
+      <p class="hint" style="margin:0">Connects an injected EVM wallet only to read its address and chain, and to offer switching to BNB Smart Chain (chain 56) — the chain the SDK module targets. No signature, no transaction, no keys ever leave your wallet.</p>
+      <div class="wallet-box" id="walletBox" role="status" aria-live="polite">
+        <div class="ic" id="walletIcon">?</div>
+        <div><b id="walletTitle">Wallet not connected</b><span id="walletText">Optional for the pre-flight. Required later, in the agent runtime, to shield funds (mint) before a shielded transfer.</span></div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn" id="connectWallet" type="button">Connect wallet (read-only)</button>
+        <button class="btn" id="switchChain" type="button" hidden>Switch to BNB Smart Chain</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <label class="f">5c · Shielded-transfer module for your agent runtime</label>
+      <p class="hint" style="margin:0 0 14px">Real SDK calls from the official docs (<span class="mono">initWasm</span>, keyring, Pay Address validation, <span class="mono">TransferBuilder</span> → <span class="mono">ParametersDraftResolver</span> → <span class="mono">PayloadBuilder</span> → backend). Your validated recipient and amount are injected when you copy or download. It runs where a bundler and the SDK's WASM can load — a static page cannot execute it, so this page does not pretend to.</p>
+      <pre class="card-out code-out" id="sdkCode"></pre>
+      <div class="row" style="margin-top:14px">
+        <button class="btn primary" id="copySdk" type="button">Copy SDK module</button>
+        <button class="btn" id="downloadSdk" type="button">Download agentpay-anomapay-sdk.ts</button>
+        <span class="copy-note" id="sdkNote"></span>
+      </div>
+
+      <div class="fields sdk-status">
+        <table>
+          <tr><th>Pay Address validation</th><td><span class="pill live">LIVE HERE</span> Local reimplementation of the documented 180-char / 135-byte / CRC32 format — same checks as the SDK's <span class="mono">isValidPayAddress</span>, run in your browser.</td></tr>
+          <tr><th>Confidential payment request</th><td><span class="pill live">LIVE HERE</span> JSON + SHA-256 digest created on this device; nothing uploaded, nothing on-chain.</td></tr>
+          <tr><th>Wallet &amp; BSC chain check</th><td><span class="pill live">LIVE HERE</span> Read-only <span class="mono">eth_requestAccounts</span> / <span class="mono">eth_chainId</span> if a wallet is present. No signing.</td></tr>
+          <tr><th>Keyring &amp; own Pay Address</th><td><span class="pill path">SDK CODE PATH</span> <span class="mono">createUserKeyring()</span> + <span class="mono">getPayAddressFromKeyring()</span> in the module above. Private keys are generated and kept in the agent runtime — never here.</td></tr>
+          <tr><th>Shielded transfer</th><td><span class="pill path">SDK CODE PATH</span> <span class="mono">sendShieldedTransfer()</span> in the module above. Execution needs a funded shielded balance, a bundler/WASM runtime, and AnomaPay backend + indexer access (the docs say to contact Heliax for credentials).</td></tr>
+          <tr><th>Completed transfer on this page</th><td><span class="pill blocked">NOT CLAIMED</span> No transaction hash, no “payment sent” — that only exists after the module runs with real credentials and funds.</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
   <!-- ================= LIMITS ================= -->
   <section id="limits">
     <div class="step-head">
@@ -388,7 +464,8 @@ footer a{color:var(--mut)}
       </div>
     </div>
     <div class="limits">
-      <div class="limit"><b>Simulation, not a payment</b><p>AgentPay Guard never connects a wallet, holds keys, or moves funds. It prepares a decision; the actual payment happens in AnomaPay or your agent framework.</p></div>
+      <div class="limit"><b>Pre-flight, not a payment</b><p>AgentPay Guard holds no keys and moves no funds. The wallet check is read-only; the shielded transfer itself runs from the SDK module in your agent's runtime, with your credentials and balance.</p></div>
+      <div class="limit"><b>SDK execution needs backend access</b><p>Per the official guide, a full integration needs AnomaPay backend, indexer, and Envio endpoints — contact Heliax for credentials — plus a bundler that can load the SDK's Rust/WASM crypto. That is why the transfer is a code path here, not a button that fakes a hash.</p></div>
       <div class="limit"><b>Deposit &amp; withdraw are public</b><p>Shielding into and unshielding out of AnomaPay crosses a public forwarder boundary: address, token, amount, and timing are visible on BNB Smart Chain. The private part is life inside the pool.</p></div>
       <div class="limit"><b>Proving service sees metadata</b><p>Per Anoma's docs, the proving/transaction service receives witness data to generate proofs. It cannot steal funds — your spend key stays with you — but it is a visibility point to know about.</p></div>
       <div class="limit"><b>Format ≠ identity</b><p>A checksum-valid Pay Address can still be the wrong person's address, swapped by a prompt injection or a compromised invoice. Confirm the fingerprint out-of-band; the instruction card pins it for the agent.</p></div>
@@ -400,9 +477,10 @@ footer a{color:var(--mut)}
   <footer>
     <span>AgentPay Guard — BNB Chain Privacy Hackathon · AnomaPay track “Onchain Privacy Made Easy”</span>
     <span>
+      <a href="https://docs.anoma.net/getting-started" target="_blank" rel="noopener">SDK getting started</a> ·
+      <a href="https://docs.anoma.net/build-simple-app" target="_blank" rel="noopener">Build a simple app</a> ·
       <a href="https://docs.anoma.net/key-management" target="_blank" rel="noopener">Pay Address format</a> ·
-      <a href="https://docs.anoma.net/anoma-pay-privacy-guarantees" target="_blank" rel="noopener">Privacy guarantees</a> ·
-      <a href="https://docs.anoma.net/transfers" target="_blank" rel="noopener">Transfer types</a>
+      <a href="https://docs.anoma.net/sdk-overview" target="_blank" rel="noopener">SDK overview</a>
     </span>
   </footer>
 </div>
@@ -442,8 +520,14 @@ function shortHex(bytes, start, len){
 /* ---------- state ---------- */
 var state = {
   addrValid:false, fingerprint:null, addrRaw:"",
-  route:"shielded", fresh:false, reuse:false, receipt:true
+  route:"shielded", fresh:false, reuse:false, receipt:true,
+  request:null, wallet:null, chainId:null
 };
+function markRequestStale(){
+  if(state.request){
+    $("requestStale").textContent="⚠ Inputs changed since this request was created — create a fresh request before handing it to the agent.";
+  }
+}
 
 /* ---------- step 1: validation ---------- */
 var addrEl=$("addr");
@@ -453,6 +537,7 @@ function setCheck(name, cls){
   li.querySelector(".mark").textContent = cls==="pass"?"✓":(cls==="fail"?"✗":"–");
 }
 function validate(){
+  markRequestStale();
   var raw = addrEl.value.trim();
   state.addrRaw = raw;
   $("charCount").textContent = raw.length + " / 180 characters";
@@ -533,6 +618,7 @@ $("corruptAddr").addEventListener("click", function(){
 /* ---------- step 2: who sees what ---------- */
 function li(tag, html){ return '<li><span class="tag '+tag+'">'+({see:"SEES",hid:"HIDDEN",opt:"OPT-IN"}[tag])+'</span><span>'+html+'</span></li>'; }
 function renderViews(){
+  markRequestStale();
   var amt = ($("amount").value||"0")+" "+$("token").value;
   var purpose = $("purpose").value.trim()||"(no memo)";
   var pub=[], rec=[], aud=[];
@@ -605,6 +691,7 @@ CHECKS.forEach(function(c){
   b.addEventListener("click",function(){
     checked[c.id]=!checked[c.id];
     b.setAttribute("aria-pressed", checked[c.id]?"true":"false");
+    markRequestStale();
     renderScore(); renderCard();
   });
   listEl.appendChild(b);
@@ -660,10 +747,24 @@ function renderCard(){
   lines.push((n++)+". After paying, report: amount, purpose, timestamp, and the");
   lines.push("   local receipt reference. Never post payment details publicly.");
   lines.push("");
+  lines.push("## Execution (AnomaPay SDK)");
+  lines.push("- Use @anomaorg/anoma-app-sdk: initWasm() once, then");
+  lines.push("  isValidPayAddress() + decodePayAddress() on the recipient,");
+  lines.push("  and sendShieldedTransfer() from agentpay-anomapay-sdk.ts.");
+  if(state.request){
+    lines.push("- Confidential payment request: "+state.request.requestId);
+    lines.push("- Request SHA-256: "+(state.request.digest||"(pending)"));
+    lines.push("  Refuse to execute if the request terms or digest differ.");
+  } else {
+    lines.push("- Create the confidential payment request (step 5) first and");
+    lines.push("  pin its requestId + SHA-256 digest here before executing.");
+  }
+  lines.push("");
   lines.push("## Readiness: "+score()+"/"+CHECKS.length+" guardrails confirmed ("+Math.round(score()/CHECKS.length*100)+"%)");
-  lines.push("Simulation-generated policy. No funds move from this card alone;");
-  lines.push("the agent executes in AnomaPay only within these bounds.");
+  lines.push("Pre-flight-generated policy. No funds move from this card alone;");
+  lines.push("the agent executes via the AnomaPay SDK only within these bounds.");
   $("cardOut").textContent=lines.join("\n");
+  if($("sdkCode")) renderSdkCode();
 }
 ["agentName","expiry"].forEach(function(id){ $(id).addEventListener("input",renderCard); $(id).addEventListener("change",renderCard); });
 
@@ -687,6 +788,284 @@ $("downloadCard").addEventListener("click",function(){
   setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
 });
 
+/* ---------- step 5a: confidential payment request ---------- */
+function randomId(){
+  var b=new Uint8Array(12);
+  if(window.crypto && crypto.getRandomValues) crypto.getRandomValues(b);
+  else for(var i=0;i<b.length;i++) b[i]=Math.floor(Math.random()*256);
+  return "apg_"+hex(b,0,12);
+}
+function expiryMs(v){
+  return {"1 hour":3600e3,"24 hours":86400e3,"7 days":604800e3,"30 days":2592000e3}[v]||86400e3;
+}
+function buildRequest(){
+  var now=new Date();
+  var req={
+    type:"anomapay.confidential-payment-request",
+    version:1,
+    requestId:randomId(),
+    createdAt:now.toISOString(),
+    expiresAt:new Date(now.getTime()+expiryMs($("expiry").value)).toISOString(),
+    chain:{network:"bsc", chainId:56, name:"BNB Smart Chain"},
+    privacy:{route:state.route==="shielded"?"shielded":"transparent-override",
+             shielded:state.route==="shielded",
+             publicObserverSees:state.route==="shielded"
+               ?"deposit/withdraw boundary only; sender, receiver and amount hidden inside the pool"
+               :"everything (owner override)"},
+    recipient:{
+      payAddress:state.addrValid?state.addrRaw:null,
+      fingerprint:state.fingerprint,
+      formatValid:state.addrValid
+    },
+    payment:{
+      amount:$("amount").value||"0",
+      token:$("token").value,
+      purpose:$("purpose").value.trim()||null,
+      amountIsCap:true
+    },
+    agent:$("agentName").value.trim()||"my-agent",
+    guardrails:{confirmed:score(), total:CHECKS.length,
+                missing:CHECKS.filter(function(c){return !checked[c.id];}).map(function(c){return c.id;})},
+    execution:{
+      sdk:"@anomaorg/anoma-app-sdk",
+      feature:"shielded transfer",
+      entrypoint:"sendShieldedTransfer() in agentpay-anomapay-sdk.ts",
+      note:"Execute only within these terms. This request moved no funds."
+    }
+  };
+  return req;
+}
+function showRequest(){
+  $("requestOut").textContent=JSON.stringify(state.request,null,2);
+  $("copyRequest").disabled=false;
+  $("downloadRequest").disabled=false;
+}
+$("makeRequest").addEventListener("click",function(){
+  if(!state.addrValid){
+    $("requestNote").textContent="";
+    $("requestStale").textContent="⚠ Validate a recipient Pay Address in step 1 first — a confidential request must pin a checksum-valid recipient.";
+    document.getElementById("validate").scrollIntoView({behavior:"smooth"});
+    return;
+  }
+  var req=buildRequest();
+  state.request=req;
+  $("requestStale").textContent="";
+  showRequest(); renderCard(); renderSdkCode();
+  var canonical=JSON.stringify(req);
+  if(window.crypto && crypto.subtle && crypto.subtle.digest){
+    crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonical)).then(function(buf){
+      req.digest="sha256:"+hex(new Uint8Array(buf),0,32);
+      if(state.request===req){ showRequest(); renderCard(); }
+    }).catch(function(){ req.digest=null; });
+  }
+  $("requestNote").textContent="Created locally — share only with the paying agent.";
+  setTimeout(function(){$("requestNote").textContent="";},4000);
+});
+function copyText(text, noteEl, msg){
+  function done(){ noteEl.textContent=msg; setTimeout(function(){noteEl.textContent="";},3500); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done,function(){ fallback(); });
+  } else fallback();
+  function fallback(){
+    var ta=document.createElement("textarea"); ta.value=text; document.body.appendChild(ta);
+    ta.select(); try{document.execCommand("copy");done();}catch(e){noteEl.textContent="Copy failed — select the text manually.";}
+    document.body.removeChild(ta);
+  }
+}
+function downloadText(text, filename, type){
+  var blob=new Blob([text],{type:type});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+}
+$("copyRequest").addEventListener("click",function(){
+  if(state.request) copyText(JSON.stringify(state.request,null,2),$("requestNote"),"Request JSON copied.");
+});
+$("downloadRequest").addEventListener("click",function(){
+  if(state.request) downloadText(JSON.stringify(state.request,null,2),"confidential-payment-request.json","application/json");
+});
+
+/* ---------- step 5b: wallet & chain check (read-only) ---------- */
+function setWallet(cls, icon, title, text){
+  $("walletBox").className="wallet-box"+(cls?" "+cls:"");
+  $("walletIcon").textContent=icon;
+  $("walletTitle").textContent=title;
+  $("walletText").textContent=text;
+}
+function refreshWallet(){
+  if(!state.wallet) return;
+  var onBsc = state.chainId===56;
+  $("switchChain").hidden = onBsc;
+  if(onBsc){
+    setWallet("ok","✓","Connected on BNB Smart Chain (56)",
+      state.wallet+" — read-only check passed. Shielding (mint) and the shielded transfer run later from the SDK module, not here.");
+  } else {
+    setWallet("warn","!","Connected, wrong chain ("+(state.chainId==null?"unknown":state.chainId)+")",
+      state.wallet+" — switch to BNB Smart Chain (56) before shielding funds for this request.");
+  }
+}
+$("connectWallet").addEventListener("click",function(){
+  var eth=window.ethereum;
+  if(!eth || !eth.request){
+    setWallet("warn","!","No injected EVM wallet found in this browser",
+      "That is fine for the pre-flight and the payment request. To execute, open this page in a wallet browser or connect the wallet in your agent runtime — never paste a seed phrase or private key anywhere.");
+    return;
+  }
+  setWallet("","…","Waiting for wallet approval","Approve the read-only connection in your wallet. No signature or transaction is requested.");
+  eth.request({method:"eth_requestAccounts"}).then(function(accounts){
+    state.wallet=(accounts&&accounts[0])||null;
+    return eth.request({method:"eth_chainId"});
+  }).then(function(chainHex){
+    state.chainId=parseInt(chainHex,16);
+    if(state.wallet) refreshWallet();
+    else setWallet("warn","!","Wallet returned no account","Unlock the wallet and try again.");
+  }).catch(function(err){
+    setWallet("warn","!","Connection not completed",
+      (err&&err.message)?err.message:"The wallet rejected or closed the request. Nothing was signed or sent.");
+  });
+});
+$("switchChain").addEventListener("click",function(){
+  var eth=window.ethereum;
+  if(!eth||!eth.request) return;
+  eth.request({method:"wallet_switchEthereumChain",params:[{chainId:"0x38"}]}).then(function(){
+    return eth.request({method:"eth_chainId"});
+  }).then(function(chainHex){
+    state.chainId=parseInt(chainHex,16); refreshWallet();
+  }).catch(function(err){
+    setWallet("warn","!","Chain switch not completed",
+      (err&&err.message)?err.message:"Switch to BNB Smart Chain (56) manually in the wallet.");
+  });
+});
+if(window.ethereum && window.ethereum.on){
+  window.ethereum.on("chainChanged",function(chainHex){
+    state.chainId=parseInt(chainHex,16); refreshWallet();
+  });
+  window.ethereum.on("accountsChanged",function(accounts){
+    state.wallet=(accounts&&accounts[0])||null;
+    if(state.wallet) refreshWallet();
+    else { $("switchChain").hidden=true; setWallet("","?","Wallet disconnected","Reconnect to re-check the chain. Nothing was signed or sent."); }
+  });
+}
+
+/* ---------- step 5c: SDK module generator ---------- */
+function sdkModuleSource(){
+  var recipient = state.addrValid ? state.addrRaw : "PASTE_VALIDATED_PAY_ADDRESS_FROM_STEP_1";
+  var amount = $("amount").value||"0";
+  var token = $("token").value;
+  var reqId = state.request ? state.request.requestId : "(create the request in step 5a)";
+  var lines=[
+'// agentpay-anomapay-sdk.ts',
+'// AgentPay Guard -> AnomaPay shielded transfer (BNB Smart Chain).',
+'// Confidential payment request: '+reqId,
+'//',
+'// Install (Node 22+, bundler with WASM support):',
+'//   npm install @anomaorg/anoma-app-sdk wagmi viem',
+'//',
+'// Before this can move real funds you need:',
+'//   1. AnomaPay backend + indexer + Envio access (docs: contact Heliax).',
+'//   2. A keyring whose shielded balance was funded by shielding (mint)',
+'//      ERC-20 from a BSC wallet via Permit2 - see "Build a Simple App",',
+'//      section 8, in the official docs.',
+'//   3. The instruction card caps: never exceed the amount below,',
+'//      never pay a different recipient fingerprint.',
+'',
+'import {',
+'  initWasm,',
+'  createUserKeyring,',
+'  getPayAddressFromKeyring,',
+'  isValidPayAddress,',
+'  decodePayAddress,',
+'  allSupportedChains,',
+'  TransferBuilder,',
+'  TransferBackendClient,',
+'  ParametersDraftResolver,',
+'  PayloadBuilder,',
+'  type AppResource,',
+'  type TokenRegistry,',
+'  type UserKeyring,',
+'} from "@anomaorg/anoma-app-sdk";',
+'',
+'// --- Config: BSC entry carries the chain forwarder address ---',
+'const chain = allSupportedChains.find((c) => c.network === "bsc");',
+'if (!chain) throw new Error("BSC not in allSupportedChains - check SDK version");',
+'',
+'const config = {',
+'  backendUrl: process.env.ANOMAPAY_BACKEND_URL ?? "https://backend.anoma.money",',
+'  indexerUrl: process.env.ANOMAPAY_INDEXER_URL ?? "https://indexer.anoma.money",',
+'  envioUrl: process.env.ANOMAPAY_ENVIO_URL ?? "https://envio.anoma.money/v1/graphql",',
+'  chain,',
+'};',
+'',
+'// --- Pinned by AgentPay Guard pre-flight (steps 1-5) ---',
+'export const PAYMENT = {',
+'  recipientPayAddress: '+JSON.stringify(recipient)+',',
+'  recipientFingerprint: '+JSON.stringify(state.fingerprint||"(validate in step 1)")+',',
+'  amountCap: '+JSON.stringify(amount+" "+token)+', // convert to base units with the token decimals',
+'  chainId: 56, // BNB Smart Chain',
+'};',
+'',
+'/** Create (once) the agent keyring and its own Pay Address. */',
+'export async function createAgentIdentity(): Promise<{ keyring: UserKeyring; payAddress: string }> {',
+'  await initWasm(); // exactly once per app lifecycle, before any crypto',
+'  const keyring = createUserKeyring();',
+'  // Persist serializeUserKeyring(keyring) ONLY in secure, user-controlled',
+'  // storage. It contains private key material - treat it like a seed phrase.',
+'  return { keyring, payAddress: getPayAddressFromKeyring(keyring) };',
+'}',
+'',
+'/**',
+' * Send the shielded transfer for the confidential payment request.',
+' * availableResources = unspent shielded resources fetched via the indexer',
+' * (docs: "Build a Simple App", section 7). token = registry entry for',
+' * '+token+' on BSC. amount = base units, must be <= the cap above.',
+' */',
+'export async function sendShieldedTransfer(args: {',
+'  keyring: UserKeyring;',
+'  availableResources: AppResource[];',
+'  token: TokenRegistry;',
+'  amount: bigint;',
+'}): Promise<string> {',
+'  await initWasm();',
+'',
+'  // Same validation AgentPay Guard ran locally, now via the SDK itself.',
+'  if (!isValidPayAddress(PAYMENT.recipientPayAddress)) {',
+'    throw new Error("Recipient Pay Address failed SDK validation - do not pay");',
+'  }',
+'  const receiverKeys = decodePayAddress(PAYMENT.recipientPayAddress);',
+'',
+'  const transferBuilder = await TransferBuilder.init();',
+'  const resolver = new ParametersDraftResolver(transferBuilder, args.keyring);',
+'  resolver.addReceiver({',
+'    type: "AnomaAddress",',
+'    userPublicKeys: receiverKeys,',
+'    quantity: args.amount,',
+'    token: args.token,',
+'  });',
+'',
+'  const resolved = resolver.build(args.availableResources, config.chain.forwarderAddress);',
+'  const parameters = new PayloadBuilder(resolved)',
+'    .withAuthorization(args.keyring.authorityKeyPair.privateKey)',
+'    .build();',
+'',
+'  const backend = new TransferBackendClient(config.backendUrl);',
+'  const { transaction_hash } = await backend.transfer(parameters);',
+'  // Poll backend.transactionStatus(transaction_hash) until "Proven",',
+'  // then log the receipt locally for selective disclosure.',
+'  return transaction_hash;',
+'}',
+''
+  ];
+  return lines.join("\n");
+}
+function renderSdkCode(){ $("sdkCode").textContent=sdkModuleSource(); }
+$("copySdk").addEventListener("click",function(){
+  copyText(sdkModuleSource(),$("sdkNote"),"SDK module copied — recipient and cap injected.");
+});
+$("downloadSdk").addEventListener("click",function(){
+  downloadText(sdkModuleSource(),"agentpay-anomapay-sdk.ts","text/typescript");
+});
+
 /* ---------- demo ---------- */
 $("demoBtn").addEventListener("click",function(){
   addrEl.value=DEMO_ADDR; validate();
@@ -700,11 +1079,12 @@ $("demoBtn").addEventListener("click",function(){
   CHECKS.forEach(function(c){ checked[c.id]=true; });
   Array.prototype.forEach.call(listEl.children,function(b){ b.setAttribute("aria-pressed","true"); });
   renderScore(); renderViews();
+  $("makeRequest").click();
   document.getElementById("validate").scrollIntoView({behavior:"smooth"});
 });
 
 /* ---------- init ---------- */
-validate(); renderViews(); renderScore(); renderCard();
+validate(); renderViews(); renderScore(); renderCard(); renderSdkCode();
 })();
 </script>
 </body>
